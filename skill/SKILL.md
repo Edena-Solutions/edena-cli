@@ -46,7 +46,7 @@ description: Work with Edena, the management platform for schools, nurseries and
 
 ## 6. When something fails
 
-Errors come as JSON on stderr: `{ "error": { "status", "key", "message", "requestId" } }`. Exit codes: 2 the command was called wrong (read the message and `--help`), 3 not signed in or the key's role does not reach it, 4 not found, 5 conflict, 6 rate limited (wait a little and retry). Decide on `key`, and give the user the `requestId` if they need Edena's help.
+Errors come as JSON on stderr: `{ "error": { "status", "key", "message", "requestId" } }`. Exit codes: 2 the command was called wrong (read the message and `--help`), 3 not signed in or the key's role does not reach it, 4 not found, 5 conflict, 6 rate limited (wait a little and retry). Decide on `key`, and give the user the `requestId` if they need Edena's help. A 403 with `organization.module_not_active` is not about the key: the organization does not have that module (`details.modules` names it), so tell the user and do not sign in again.
 
 ## 7. Integrating the Edena API into an app
 

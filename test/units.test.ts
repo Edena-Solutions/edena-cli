@@ -3,7 +3,8 @@ import { describe, it } from "node:test";
 import { parseArgs } from "../src/args.js";
 import { isWebUrl } from "../src/commands/open.js";
 import { buildRequest } from "../src/commands/operation.js";
-import { printHuman, printJson, sanitizeForTerminal } from "../src/output.js";
+import { ApiError } from "../src/errors.js";
+import { printError, printHuman, printJson, sanitizeForTerminal } from "../src/output.js";
 import { HIDDEN, hideSensitive, sensitiveRulesOf, shouldHideSensitive, worksOnRealData } from "../src/redact.js";
 import { Reference } from "../src/reference.js";
 import { categoryPrompt } from "../src/schema.js";
@@ -74,18 +75,18 @@ describe("categoryPrompt", () => {
     });
 });
 
-/** What a function writes to stdout, as one string. */
-function captureStdout(run: () => void): string {
-    const original = process.stdout.write.bind(process.stdout);
+/** What a function writes to stdout (or stderr), as one string. */
+function captureStdout(run: () => void, stream: NodeJS.WriteStream = process.stdout): string {
+    const original = stream.write.bind(stream);
     let written = "";
-    process.stdout.write = ((chunk: string | Uint8Array) => {
+    stream.write = ((chunk: string | Uint8Array) => {
         written += String(chunk);
         return true;
-    }) as typeof process.stdout.write;
+    }) as typeof stream.write;
     try {
         run();
     } finally {
-        process.stdout.write = original;
+        stream.write = original;
     }
     return written;
 }
@@ -142,6 +143,22 @@ describe("printJson", () => {
         assert.equal((JSON.parse(out) as { name: string }).name, HOSTILE);
         // JSON escapes the control characters itself: none reaches the terminal raw.
         assert.ok(!out.includes("\u001b"));
+    });
+});
+
+describe("printError", () => {
+    const hintOf = (key: string) => {
+        const out = captureStdout(() => printError(new ApiError(403, key, "Refused.", "req-1", { modules: ["crm"] }), true), process.stderr);
+        return (JSON.parse(out) as { error: { hint?: string } }).error.hint;
+    };
+
+    it("says a missing module is not the key's fault, so an agent does not sign in again", () => {
+        assert.match(hintOf("organization.module_not_active") ?? "", /does not have this module/);
+        assert.equal(hintOf("auth.api_key_invalid"), "Run edena login to sign in again.");
+    });
+
+    it("gives no hint for other keys, whatever they are called", () => {
+        for (const key of ["client.not_found", "constructor", "__proto__"]) assert.equal(hintOf(key), undefined);
     });
 });
 

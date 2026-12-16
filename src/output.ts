@@ -96,10 +96,17 @@ function cell(value: unknown, limit: number): string {
     return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
 }
 
+/** The way out of an API error, for the ones a person or an agent would otherwise misread. */
+const HINTS = new Map<string, string>([
+    // A CLI key expires, or is revoked from the console: signing in again makes another.
+    ["auth.api_key_invalid", "Run edena login to sign in again."],
+    // A 403 like a role's, but about the organization's plan: another key or sign-in changes nothing.
+    ["organization.module_not_active", "The organization does not have this module (details.modules says which). Signing in again will not help."],
+]);
+
 /** An error for whoever reads it: the message, and for the API's errors their key and request id. */
 export function printError(error: unknown, json: boolean): void {
-    // A CLI key expires, or is revoked from the console: signing in again makes another.
-    const hint = error instanceof ApiError && error.key === "auth.api_key_invalid" ? "Run edena login to sign in again." : null;
+    const hint = error instanceof ApiError ? (HINTS.get(error.key) ?? null) : null;
     if (wantsJson(json) && error instanceof ApiError) {
         process.stderr.write(
             `${JSON.stringify({ error: { status: error.status, key: error.key, message: error.message, requestId: error.requestId, details: error.details, ...(hint && { hint }) } })}\n`,
