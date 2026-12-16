@@ -41,10 +41,11 @@ ${bold("Build with the API")}
   edena api <METHOD> </path>       any request
 
 ${bold("Develop locally")}
-  edena listen --forward-to http://localhost:3000/webhooks
+  edena listen --forward-to http://localhost:3000/webhooks [--events client.*] [--since 1h]
                                    events as they happen, signed as webhooks are
+  edena listen --print-secret      the secret to verify their Edena-Signature with
   edena trigger client.updated     send one to that local server again
-  edena logs [--mine]              the API's requests as they happen
+  edena logs [--mine] [--since 15m]   the API's requests as they happen
   edena open [section]             the developer console in the browser
 
 ${bold("Coding agents")}
@@ -60,6 +61,9 @@ ${bold("Flags")}
   EDENA_API_KEY and EDENA_API_URL override the session and the API's address.
 `;
 
+/** The CLI's own commands, beside the API's categories. */
+const OWN = new Set(["login", "logout", "whoami", "profiles", "use", "api", "listen", "trigger", "logs", "open", "skill", "docs", "prompt", "types"]);
+
 async function main(argv: string[]): Promise<number> {
     const args = parseArgs(argv);
     const [command, sub] = args.positionals;
@@ -68,7 +72,9 @@ async function main(argv: string[]): Promise<number> {
         process.stdout.write(`${VERSION}\n`);
         return EXIT.ok;
     }
-    if (!command || command === "help") {
+    // On one of the CLI's own commands `--help` shows the help and never runs it: `logout --help` would
+    // revoke the key, `listen --help` would start listening.
+    if (!command || command === "help" || (OWN.has(command) && hasFlag(args, "help"))) {
         process.stdout.write(HELP);
         return EXIT.ok;
     }

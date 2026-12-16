@@ -267,6 +267,16 @@ describe("edena, end to end against a fake API", () => {
         );
     });
 
+    it("shows the help of its own commands without running them", async () => {
+        const before = seen.length;
+        for (const command of ["logout", "login", "listen", "logs", "trigger", "api"]) {
+            const result = await run([command, "--help"]);
+            assert.equal(result.code, 0, `${command}: ${result.stderr}`);
+            assert.match(result.stdout, /Edena's command line/);
+        }
+        assert.equal(seen.length, before, "no request was made");
+    });
+
     /** Runs a command that follows a stream until `done` says it has what it needs, then stops it as Ctrl+C would. */
     const follow = (args: string[], done: (stdout: string) => boolean) =>
         new Promise<string>((resolve, reject) => {
