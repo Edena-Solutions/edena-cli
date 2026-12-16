@@ -7,7 +7,7 @@ import { ApiError } from "../src/errors.js";
 import { pageOf, printError, printHuman, printJson, sanitizeForTerminal } from "../src/output.js";
 import { HIDDEN, hideSensitive, sensitiveRulesOf, shouldHideSensitive, worksOnRealData } from "../src/redact.js";
 import { Reference } from "../src/reference.js";
-import { categoryPrompt } from "../src/schema.js";
+import { TypeCollector, categoryPrompt } from "../src/schema.js";
 import { DOCUMENT } from "./fixture.js";
 
 const reference = new Reference(DOCUMENT);
@@ -94,6 +94,26 @@ describe("categoryPrompt", () => {
         assert.match(prompt, /interface CreateClientDto \{\n    \/\*\* max 120 \*\/\n    name: string;/);
         assert.equal(prompt.match(/interface Client \{/g)?.length, 1);
         assert.doesNotMatch(prompt, /`Idempotency-Key` \(/);
+    });
+});
+
+describe("TypeCollector", () => {
+    // A chain of 200 types, each naming the next: more than a prompt shows.
+    const schemas = Object.fromEntries(
+        Array.from({ length: 200 }, (_, index) => [`T${index}`, { type: "object", properties: { next: { $ref: `#/components/schemas/T${index + 1}` } } }]),
+    );
+    const chain = { ...DOCUMENT, components: { schemas: { ...schemas, T200: { type: "string" } } } };
+
+    it("keeps a prompt to its limit, naming the rest, and gives a types file every one it reaches", () => {
+        const collect = () => {
+            const collector = new TypeCollector(chain, true);
+            collector.add("T0");
+            return collector;
+        };
+        const prompt = collect().render();
+        assert.equal(prompt.blocks.length, 150);
+        assert.equal(prompt.omitted.length, 1);
+        assert.equal(collect().render(Number.POSITIVE_INFINITY).blocks.length, 201);
     });
 });
 

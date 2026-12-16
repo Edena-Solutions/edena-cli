@@ -68,10 +68,13 @@ export class TypeCollector {
         return schema.type === "object" || schema.additionalProperties ? "Record<string, unknown>" : "unknown";
     }
 
-    /** Every type collected, in the order met; rendering one may meet more, so it runs to the end. */
-    render(): { blocks: string[]; omitted: string[] } {
+    /**
+     * Every type collected, in the order met; rendering one may meet more, so it runs to the end. A prompt
+     * keeps to `limit` for length; a types file takes them all (`Infinity`), or it would not compile.
+     */
+    render(limit = MAX_TYPES): { blocks: string[]; omitted: string[] } {
         const blocks: string[] = [];
-        for (let index = 0; index < this.order.length && blocks.length < MAX_TYPES; index++) {
+        for (let index = 0; index < this.order.length && blocks.length < limit; index++) {
             blocks.push(this.block(this.order[index] as string));
         }
         return { blocks, omitted: this.order.slice(blocks.length) };
