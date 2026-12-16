@@ -4,7 +4,7 @@ import { type ParsedArgs, flag, hasFlag } from "../args.js";
 import { resolveSession, type Session } from "../config.js";
 import { EXIT, NotSignedInError, UsageError } from "../errors.js";
 import { apiRequest, type ApiResponse } from "../http.js";
-import { bold, dim, printHuman, printJson, wantsJson } from "../output.js";
+import { bold, dim, pageOf, printHuman, printJson, wantsJson } from "../output.js";
 import { type SensitiveRules, hideSensitive, reportHidden, sensitiveRulesOf, shouldHideSensitive } from "../redact.js";
 import type { Group, Operation, Parameter, Reference, Schema } from "../reference.js";
 import { TypeCollector, bodySchemaOf, oneLine, parametersOf, resolve } from "../schema.js";
@@ -134,16 +134,23 @@ export async function runOperation(reference: Reference, operation: Operation, a
     return print(response, args, () => sensitiveRulesOf(reference.document), session);
 }
 
-/** Every page of a paginated list, one after another, as one list. */
+/**
+ * Every page of a paginated list, one after another, as one list in the shape the API answered it
+ * (`pageOf` reads both). Past `MAX_PAGES` it stops and says so, rather than pass a part off as the whole.
+ */
 async function allPages(first: Extract<ApiResponse, { kind: "json" }>, call: (page: number) => Promise<ApiResponse>): Promise<ApiResponse> {
-    const page = first.data as { data?: unknown[]; meta?: { pages?: number; total?: number } };
-    if (!Array.isArray(page.data) || typeof page.meta?.pages !== "number") return first;
+    const page = pageOf(first.data);
+    if (!page) return first;
     const rows = [...page.data];
-    for (let next = 2; next <= Math.min(page.meta.pages, MAX_PAGES); next++) {
+    for (let next = 2; next <= Math.min(page.pages, MAX_PAGES); next++) {
         const response = await call(next);
-        if (response.kind === "json") rows.push(...(((response.data as { data?: unknown[] }).data) ?? []));
+        if (response.kind === "json") rows.push(...(pageOf(response.data)?.data ?? []));
     }
-    return { ...first, data: { data: rows, meta: { ...page.meta, page: 1, pages: 1, pageSize: rows.length, total: page.meta.total ?? rows.length } } };
+    if (page.pages > MAX_PAGES) process.stderr.write(`Stopped after ${MAX_PAGES} of ${page.pages} pages: narrow the list, or pass a larger --pageSize.\n`);
+    const counts = { page: 1, pageSize: rows.length, total: page.total };
+    const answer = first.data as Record<string, unknown>;
+    const merged = "meta" in answer ? { ...answer, data: rows, meta: { ...(answer.meta as object), ...counts, pages: 1 } } : { ...answer, data: rows, ...counts };
+    return { ...first, data: merged };
 }
 
 /**

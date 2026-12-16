@@ -67,6 +67,16 @@ export const DOCUMENT: Document = {
                 responses: { "200": { content: { "application/json": { schema: { $ref: "#/components/schemas/Category" } } } } },
             },
         },
+        "/invoices": {
+            get: {
+                operationId: "invoices_list",
+                summary: "Lists the invoices, in pages.",
+                tags: ["Invoices"],
+                "x-cli": "invoices list",
+                parameters: [{ name: "page", in: "query", schema: { type: "number" } }],
+                responses: { "200": { content: { "application/json": { schema: { type: "object" } } } } },
+            },
+        },
         "/webhook-events/stream": {
             get: {
                 operationId: "webhookEvents_stream",

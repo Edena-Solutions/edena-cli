@@ -43,10 +43,11 @@ const MAX_COLUMNS = 6;
 /** An answer for a person: a table for a list, field by field for a record. */
 export function printHuman(value: unknown): void {
     if (value === null || value === undefined) return;
-    const rows = Array.isArray(value) ? value : isPage(value) ? value.data : null;
+    const page = pageOf(value);
+    const rows = Array.isArray(value) ? value : (page?.data ?? null);
     if (rows) {
         printTable(rows);
-        if (isPage(value)) process.stdout.write(dim(`page ${value.meta.page} of ${value.meta.pages} · ${value.meta.total} in total\n`));
+        if (page) process.stdout.write(dim(`page ${page.page} of ${page.pages} · ${page.total} in total\n`));
         return;
     }
     if (typeof value === "object") {
@@ -58,13 +59,23 @@ export function printHuman(value: unknown): void {
     process.stdout.write(`${sanitizeForTerminal(String(value))}\n`);
 }
 
-function isPage(value: unknown): value is { data: unknown[]; meta: { page: number; pages: number; total: number } } {
-    return (
-        typeof value === "object" &&
-        value !== null &&
-        Array.isArray((value as { data?: unknown }).data) &&
-        typeof (value as { meta?: { total?: unknown } }).meta?.total === "number"
-    );
+/**
+ * A page of a list, in either shape the API answers: `{ data, meta: { total, page, pageSize, pages } }`,
+ * as most lists do, or `{ data, total, page, pageSize }`, as invoices and some others do. `null` for
+ * anything else.
+ */
+export function pageOf(value: unknown): { data: unknown[]; page: number; pages: number; total: number } | null {
+    if (typeof value !== "object" || value === null) return null;
+    const { data, meta, total, page, pageSize } = value as { data?: unknown; meta?: unknown; total?: unknown; page?: unknown; pageSize?: unknown };
+    if (!Array.isArray(data)) return null;
+    const number = (field: unknown) => (typeof field === "number" && Number.isFinite(field) ? field : null);
+    const counts = typeof meta === "object" && meta !== null ? (meta as Record<string, unknown>) : { total, page, pageSize };
+    const all = number(counts.total);
+    if (all === null) return null;
+    const size = number(counts.pageSize);
+    const pages = number(counts.pages) ?? (size ? Math.max(1, Math.ceil(all / size)) : null);
+    if (pages === null) return null;
+    return { data, page: number(counts.page) ?? 1, pages, total: all };
 }
 
 function printTable(rows: unknown[]): void {

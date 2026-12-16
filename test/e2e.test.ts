@@ -73,6 +73,11 @@ function fakeApi() {
         if (route === "POST /clients") return json(201, { id: "c2", ...JSON.parse(body) });
         if (route === "GET /clients/missing") return json(404, { statusCode: 404, key: "client.not_found", message: "Student not found.", requestId: "req-404" });
         if (route === "GET /categories") return json(200, [{ id: "k1", name: "Comedor" }]);
+        if (route === "GET /invoices") {
+            // The other shape of a page: its counts beside `data`, with no `meta`.
+            const page = Number(new URL(request.url ?? "/", "http://fake").searchParams.get("page") ?? "1");
+            return json(200, { data: [{ id: `i${page}`, number: `F-${page}` }], total: 3, page, pageSize: 1 });
+        }
         if (route === "PUT /categories/k1") return json(200, { id: "k1", ...JSON.parse(body) });
         if (route === "GET /webhook-events") return json(200, { data: [EVENTS[1]], meta: { total: 1, page: 1, pageSize: 1, pages: 1 } });
         if (route === "POST /cli/logout") {
@@ -218,6 +223,14 @@ describe("edena, end to end against a fake API", () => {
             );
         });
         assert.equal(JSON.parse(result.stdout).data[0].guardian.dni, "12345678Z");
+    });
+
+    it("follows every page of a list that gives its counts beside the data", async () => {
+        const result = await run(["invoices", "list", "--all"]);
+        assert.equal(result.code, 0, result.stderr);
+        const answer = JSON.parse(result.stdout);
+        assert.deepEqual(answer.data.map((invoice: { id: string }) => invoice.id), ["i1", "i2", "i3"]);
+        assert.deepEqual({ total: answer.total, page: answer.page, pageSize: answer.pageSize }, { total: 3, page: 1, pageSize: 3 });
     });
 
     it("will not write without --yes when nobody is at the keyboard", async () => {

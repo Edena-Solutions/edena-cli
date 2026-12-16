@@ -4,7 +4,7 @@ import { parseArgs } from "../src/args.js";
 import { isWebUrl } from "../src/commands/open.js";
 import { buildRequest } from "../src/commands/operation.js";
 import { ApiError } from "../src/errors.js";
-import { printError, printHuman, printJson, sanitizeForTerminal } from "../src/output.js";
+import { pageOf, printError, printHuman, printJson, sanitizeForTerminal } from "../src/output.js";
 import { HIDDEN, hideSensitive, sensitiveRulesOf, shouldHideSensitive, worksOnRealData } from "../src/redact.js";
 import { Reference } from "../src/reference.js";
 import { categoryPrompt } from "../src/schema.js";
@@ -156,6 +156,20 @@ describe("printHuman", () => {
     it("cleans a record's keys and values field by field", () => {
         const out = captureStdout(() => printHuman({ ["na\u001b[31mme"]: HOSTILE }));
         assert.ok(!out.includes("\u001b"));
+    });
+});
+
+describe("pageOf", () => {
+    it("reads a page in both shapes the API answers, and nothing else", () => {
+        assert.deepEqual(pageOf({ data: [1], meta: { total: 45, page: 2, pageSize: 20, pages: 3 } }), { data: [1], page: 2, pages: 3, total: 45 });
+        assert.deepEqual(pageOf({ data: [1], total: 45, page: 2, pageSize: 20 }), { data: [1], page: 2, pages: 3, total: 45 });
+        assert.deepEqual(pageOf({ data: [], total: 0, page: 1, pageSize: 20 }), { data: [], page: 1, pages: 1, total: 0 });
+        for (const value of [[1], { data: [1] }, { data: "x", total: 1, pageSize: 1 }, { data: [1], total: 1 }, null]) assert.equal(pageOf(value), null);
+    });
+
+    it("prints where a page is, whichever its shape", () => {
+        const out = captureStdout(() => printHuman({ data: [{ id: "i1" }], total: 45, page: 2, pageSize: 20 }));
+        assert.match(out, /page 2 of 3 · 45 in total/);
     });
 });
 
