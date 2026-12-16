@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ApiError } from "./errors.js";
+import { ApiError, UsageError } from "./errors.js";
 import { VERSION } from "./version.js";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -90,6 +90,11 @@ async function read(response: Response): Promise<ApiResponse> {
         throw new ApiError(response.status, parsed.key ?? `http.${response.status}`, message, parsed.requestId ?? requestId, parsed.details ?? null);
     }
     if (response.status === 204) return { kind: "empty", status: response.status, requestId };
+    // A stream never ends on its own: read whole, the command would hang for minutes and then show nothing.
+    if (contentType.includes("text/event-stream")) {
+        await response.body?.cancel().catch(() => undefined);
+        throw new UsageError("The answer is a live stream, which one request cannot show.", "Follow it with edena listen (the events) or edena logs (the requests).");
+    }
     if (contentType.includes("application/json")) {
         const text = await response.text();
         return { kind: "json", status: response.status, data: text ? JSON.parse(text) : null, requestId };

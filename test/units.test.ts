@@ -43,7 +43,7 @@ describe("Reference", () => {
     it("knows every operation by its command and by its id", () => {
         assert.equal(reference.find("students list")?.id, "clients_list");
         assert.equal(reference.find("clients_getById")?.command, "students get");
-        assert.deepEqual([...reference.groups.keys()].sort(), ["categories", "invoices", "students"]);
+        assert.deepEqual([...reference.groups.keys()].sort(), ["categories", "invoices", "students", "webhook-events"]);
     });
 
     it("finds what a person asked for, ignoring empty words, plurals and accents", () => {

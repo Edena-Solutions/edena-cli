@@ -7,6 +7,7 @@ export const DOCUMENT: Document = {
         { name: "Clients", "x-displayName": "Students", description: "Students: their data, units and payers." },
         { name: "Invoices", "x-displayName": "Invoices", description: "Invoices and their lines." },
         { name: "Categories", "x-displayName": "Categories", description: "Categories that group concepts and expenses." },
+        { name: "Webhook events", "x-displayName": "Events (webhooks)", description: "Events recorded for the last 30 days." },
     ],
     paths: {
         "/clients": {
@@ -64,6 +65,15 @@ export const DOCUMENT: Document = {
                 parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
                 requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/UpdateCategoryDto" } } } },
                 responses: { "200": { content: { "application/json": { schema: { $ref: "#/components/schemas/Category" } } } } },
+            },
+        },
+        "/webhook-events/stream": {
+            get: {
+                operationId: "webhookEvents_stream",
+                summary: "Follows the events as they happen.",
+                tags: ["Webhook events"],
+                "x-cli": "webhook-events stream",
+                responses: { "200": { content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } } } },
             },
         },
         "/invoices/{id}/pdf": {

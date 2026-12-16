@@ -263,7 +263,7 @@ describe("edena, end to end against a fake API", () => {
         const every = await run(["categories"]);
         assert.deepEqual(
             (JSON.parse(every.stdout) as { command: string }[]).map((entry) => entry.command),
-            ["edena categories", "edena invoices", "edena students"],
+            ["edena categories", "edena invoices", "edena students", "edena webhook-events"],
         );
     });
 
@@ -275,6 +275,15 @@ describe("edena, end to end against a fake API", () => {
             assert.match(result.stdout, /Edena's command line/);
         }
         assert.equal(seen.length, before, "no request was made");
+    });
+
+    it("points a stream's command to the one that follows it, and never hangs on a stream", async () => {
+        const stream = await run(["webhook-events", "stream"]);
+        assert.equal(stream.code, 2);
+        assert.match(stream.stderr, /Run edena listen/);
+        const raw = await run(["api", "GET", "/cli/logs"]);
+        assert.equal(raw.code, 2);
+        assert.match(raw.stderr, /live stream/);
     });
 
     /** Runs a command that follows a stream until `done` says it has what it needs, then stops it as Ctrl+C would. */

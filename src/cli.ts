@@ -127,6 +127,16 @@ async function main(argv: string[]): Promise<number> {
     return runCommand(reference, args);
 }
 
+/**
+ * Operations the CLI runs as commands of its own, which do what the bare request cannot: follow a stream,
+ * reconnect and forward (`listen`, `logs`), or forget the key once revoked (`logout`).
+ */
+const OWN_COMMANDS = new Map([
+    ["GET /webhook-events/stream", "edena listen"],
+    ["GET /cli/logs", "edena logs"],
+    ["POST /cli/logout", "edena logout"],
+]);
+
 /** `edena <category> <action>`: one of the API's operations, from the reference. */
 async function runCommand(reference: Awaited<ReturnType<typeof loadReference>>, args: ParsedArgs): Promise<number> {
     const [name, action] = args.positionals as [string, string | undefined];
@@ -146,6 +156,8 @@ async function runCommand(reference: Awaited<ReturnType<typeof loadReference>>, 
         process.stdout.write(operationHelp(reference, operation));
         return EXIT.ok;
     }
+    const own = OWN_COMMANDS.get(`${operation.method} ${operation.path}`);
+    if (own) throw new UsageError(`Run ${own} instead of edena ${operation.command}.`, "Its options: edena --help.");
     return runOperation(reference, operation, args);
 }
 
