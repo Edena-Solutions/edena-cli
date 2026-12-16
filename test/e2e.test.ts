@@ -73,6 +73,7 @@ function fakeApi() {
         if (route === "POST /clients") return json(201, { id: "c2", ...JSON.parse(body) });
         if (route === "GET /clients/missing") return json(404, { statusCode: 404, key: "client.not_found", message: "Student not found.", requestId: "req-404" });
         if (route === "GET /categories") return json(200, [{ id: "k1", name: "Comedor" }]);
+        if (route === "PUT /categories/k1") return json(200, { id: "k1", ...JSON.parse(body) });
         if (route === "GET /webhook-events") return json(200, { data: [EVENTS[1]], meta: { total: 1, page: 1, pageSize: 1, pages: 1 } });
         if (route === "POST /cli/logout") {
             response.writeHead(204);
@@ -247,11 +248,17 @@ describe("edena, end to end against a fake API", () => {
         assert.match(types.stdout, /export interface Client \{/);
     });
 
-    it("runs the API's own Categories with an action, and lists every category without one", async () => {
+    it("runs the API's own Categories with an action, fields named like the CLI's flags included, and lists every category without one", async () => {
         const list = await run(["categories", "list"]);
         assert.equal(list.code, 0, list.stderr);
         assert.equal(seen.at(-1)?.url, "/categories");
         assert.equal(JSON.parse(list.stdout)[0].name, "Comedor");
+
+        // `--version` here is the category's, not a request for the CLI's own version.
+        const update = await run(["categories", "update", "k1", "--version", "3", "--name", "Menjador", "--yes"]);
+        assert.equal(update.code, 0, update.stderr);
+        assert.deepEqual(JSON.parse(seen.at(-1)?.body ?? "{}"), { version: 3, name: "Menjador" });
+        assert.match((await run(["--version"])).stdout, /^\d+\.\d+\.\d+/);
 
         const every = await run(["categories"]);
         assert.deepEqual(

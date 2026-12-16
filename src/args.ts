@@ -5,7 +5,19 @@ export interface ParsedArgs {
 }
 
 /** Flags that never take a value, so `--json students` does not swallow the word after it. */
-const BOOLEAN_FLAGS = new Set(["json", "yes", "all", "help", "refresh", "project", "version", "noBrowser", "printSecret", "mine", "start", "wait", "revealSensitive"]);
+const BOOLEAN_FLAGS = new Set(["json", "yes", "all", "help", "revealSensitive"]);
+/**
+ * Flags without a value that belong to one of the CLI's own commands (`""` is before any command, as in
+ * `edena --version`). Anywhere else the name may be a field of an operation (`edena expenses create
+ * --project …`, `edena workflows update <id> --version 3`), so there it takes its value as any field does.
+ */
+const COMMAND_BOOLEAN_FLAGS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+    ["", new Set(["version"])],
+    ["login", new Set(["start", "wait", "noBrowser"])],
+    ["listen", new Set(["printSecret"])],
+    ["logs", new Set(["mine"])],
+    ["skill", new Set(["project"])],
+]);
 const SHORT: Record<string, string> = { y: "yes", h: "help", v: "version" };
 
 /** `--page-size` and `--pageSize` are the same flag: the API names it in camelCase. */
@@ -22,6 +34,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     const positionals: string[] = [];
     const flags = new Map<string, string[]>();
     const add = (name: string, value: string) => flags.set(name, [...(flags.get(name) ?? []), value]);
+    const isBoolean = (name: string) => BOOLEAN_FLAGS.has(name) || (COMMAND_BOOLEAN_FLAGS.get(positionals[0] ?? "")?.has(name) ?? false);
 
     for (let index = 0; index < argv.length; index++) {
         const token = argv[index] as string;
@@ -45,7 +58,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
         }
         const name = flagName(body);
         const next = argv[index + 1];
-        if (BOOLEAN_FLAGS.has(name) || next === undefined || next.startsWith("--")) {
+        if (isBoolean(name) || next === undefined || next.startsWith("--")) {
             add(name, "true");
         } else {
             add(name, next);

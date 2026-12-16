@@ -25,6 +25,18 @@ describe("parseArgs", () => {
     it("never lets a boolean flag swallow the word after it", () => {
         assert.deepEqual(parseArgs(["--json", "students", "list"]).positionals, ["students", "list"]);
     });
+
+    it("keeps its own commands' flags without a value, and lets an operation's fields of the same name take one", () => {
+        assert.deepEqual(parseArgs(["skill", "install", "--project", "--agent", "claude"]).flags.get("project"), ["true"]);
+        assert.deepEqual(parseArgs(["login", "--start", "now"]).positionals, ["login", "now"]);
+        assert.deepEqual(parseArgs(["--version"]).flags.get("version"), ["true"]);
+
+        const update = parseArgs(["workflows", "update", "w1", "--version", "3", "--project", "Viaje"]);
+        assert.deepEqual(update.positionals, ["workflows", "update", "w1"]);
+        assert.deepEqual(update.flags.get("version"), ["3"]);
+        assert.deepEqual(update.flags.get("project"), ["Viaje"]);
+        assert.deepEqual(parseArgs(["class-sessions", "agenda", "--mine", "false"]).flags.get("mine"), ["false"]);
+    });
 });
 
 describe("Reference", () => {
@@ -55,6 +67,11 @@ describe("buildRequest", () => {
     it("builds the body from field flags, typed by the schema, over --data", async () => {
         const request = await build(["students", "create", "--data", '{"name":"Ana"}', "--age", "7"]);
         assert.deepEqual(request.body, { name: "Ana", age: 7 });
+    });
+
+    it("sends an operation's fields named like the CLI's own flags", async () => {
+        const request = await build(["categories", "update", "k1", "--version", "3", "--project", "Viaje"]);
+        assert.deepEqual(request.body, { version: 3, project: "Viaje" });
     });
 
     it("refuses a missing argument and an unknown flag, saying how to call it", async () => {

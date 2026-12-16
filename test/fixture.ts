@@ -53,6 +53,17 @@ export const DOCUMENT: Document = {
                 responses: { "200": { content: { "application/json": { schema: { type: "array", items: { $ref: "#/components/schemas/Category" } } } } } },
             },
         },
+        "/categories/{id}": {
+            put: {
+                operationId: "categories_update",
+                summary: "Changes a category.",
+                tags: ["Categories"],
+                "x-cli": "categories update",
+                parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+                requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/UpdateCategoryDto" } } } },
+                responses: { "200": { content: { "application/json": { schema: { $ref: "#/components/schemas/Category" } } } } },
+            },
+        },
         "/invoices/{id}/pdf": {
             get: {
                 operationId: "invoices_pdf",
@@ -81,6 +92,11 @@ export const DOCUMENT: Document = {
                 properties: { name: { type: "string", maxLength: 120 }, age: { type: "integer" } },
             },
             Category: { type: "object", required: ["id", "name"], properties: { id: { type: "string" }, name: { type: "string" } } },
+            UpdateCategoryDto: {
+                type: "object",
+                required: ["version"],
+                properties: { name: { type: "string" }, project: { type: "string" }, version: { type: "integer", description: "Current version, for optimistic concurrency." } },
+            },
             ErrorResponse: { type: "object", properties: { key: { type: "string" } } },
         },
     },

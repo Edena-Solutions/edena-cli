@@ -63,7 +63,8 @@ ${bold("Flags")}
 async function main(argv: string[]): Promise<number> {
     const args = parseArgs(argv);
     const [command, sub] = args.positionals;
-    if (hasFlag(args, "version") || command === "version") {
+    // Only before any command: after one, `--version` may be an operation's field (`workflows update`).
+    if ((!command && hasFlag(args, "version")) || command === "version") {
         process.stdout.write(`${VERSION}\n`);
         return EXIT.ok;
     }
