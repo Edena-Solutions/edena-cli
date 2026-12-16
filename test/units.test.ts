@@ -79,6 +79,16 @@ describe("buildRequest", () => {
         assert.deepEqual(request.body, { version: 3, project: "Viaje" });
     });
 
+    it("fills a path parameter the reference forgot to declare", async () => {
+        const forgetful = new Reference({
+            info: { title: "Edena API", version: "1" },
+            paths: { "/clients/{clientId}/payers": { get: { operationId: "payers_list", tags: ["Payers"], "x-cli": "payers list", parameters: [], responses: {} } } },
+        });
+        const operation = forgetful.find("payers list")!;
+        assert.equal((await buildRequest(forgetful, operation, parseArgs(["payers", "list", "c1"]))).path, "/clients/c1/payers");
+        await assert.rejects(buildRequest(forgetful, operation, parseArgs(["payers", "list"])), /Missing <clientId>/);
+    });
+
     it("refuses a missing argument and an unknown flag, saying how to call it", async () => {
         await assert.rejects(build(["students", "get"]), /Missing <id>/);
         await assert.rejects(build(["students", "list", "--colour", "red"]), /Unknown flag --colour/);

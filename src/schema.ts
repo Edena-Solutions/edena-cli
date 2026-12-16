@@ -116,8 +116,15 @@ export function oneLine(text: string): string {
 /** The parameters an operation takes, by where they go; the idempotency header is the CLI's own. */
 export function parametersOf(operation: Operation) {
     const visible = (parameter: Parameter) => !(parameter.in === "header" && RULE_HEADERS.has(parameter.name.toLowerCase()));
+    const declared = operation.parameters.filter((parameter) => parameter.in === "path");
+    // A name in the path that the reference does not declare still has to be filled, after the declared
+    // ones: left out, the request would go out with `{clientId}` in its address.
+    const undeclared = [...operation.path.matchAll(/\{([^}]+)\}/g)]
+        .map((match) => match[1] as string)
+        .filter((name) => !declared.some((parameter) => parameter.name === name))
+        .map((name): Parameter => ({ name, in: "path", required: true, schema: { type: "string" } }));
     return {
-        path: operation.parameters.filter((parameter) => parameter.in === "path"),
+        path: [...declared, ...undeclared],
         query: operation.parameters.filter((parameter) => parameter.in === "query"),
         headers: operation.parameters.filter((parameter) => parameter.in === "header" && visible(parameter)),
     };
