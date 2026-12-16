@@ -60,8 +60,13 @@ describe("buildRequest", () => {
     it("fills the path in order and the query from flags", async () => {
         const request = await build(["students", "get", "0190-abc"]);
         assert.equal(request.path, "/clients/0190-abc");
-        const list = await build(["students", "list", "--status", "active,inactive"]);
-        assert.deepEqual(list.query, { status: ["active", "inactive"] });
+        const list = await build(["students", "list", "--status", "active"]);
+        assert.deepEqual(list.query, { status: ["active"] });
+    });
+
+    it("splits a list's values on commas, and never a single value's", async () => {
+        const request = await build(["students", "list", "--org-unit-ids", "u1,u2", "--org-unit-ids", "u3", "--search", "Pérez, Ana", "--status", "active", "--status", "inactive"]);
+        assert.deepEqual(request.query, { orgUnitIds: ["u1", "u2", "u3"], search: ["Pérez, Ana"], status: ["inactive"] });
     });
 
     it("builds the body from field flags, typed by the schema, over --data", async () => {

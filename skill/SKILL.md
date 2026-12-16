@@ -26,7 +26,7 @@ description: Work with Edena, the management platform for schools, nurseries and
 
 - Always add `--json` and read the result as JSON.
 - Path parameters go in order after the action: `edena students get <id>`.
-- Query parameters and body fields are flags: `--status active`, `--name "Ana"`. A whole body: `--data '<json>'`, `--data @file.json` or `--data -` from stdin.
+- Query parameters and body fields are flags: `--status active`, `--name "Ana"`. A parameter that is a list takes several values, comma-separated or repeated: `--org-unit-ids <id>,<id>`. A whole body: `--data '<json>'`, `--data @file.json` or `--data -` from stdin.
 - Lists come in pages: `--all` fetches every page; `--page` and `--pageSize` pick one.
 - A file answer (a PDF, a spreadsheet) needs `--output <file>`.
 - Anything the commands do not cover: `edena api GET /path --query name=value`.

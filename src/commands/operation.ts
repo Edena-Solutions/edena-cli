@@ -82,8 +82,12 @@ export async function buildRequest(reference: Reference, operation: Operation, a
             continue;
         }
         used.add(parameter.name);
-        if (parameter.in === "query") query[parameter.name] = values.flatMap((value) => value.split(","));
-        else headers[parameter.name] = values[values.length - 1] as string;
+        const last = values[values.length - 1] as string;
+        if (parameter.in === "header") headers[parameter.name] = last;
+        // A list takes several values, repeated or comma-separated. Anything else is one value, the last
+        // given, kept whole: a search for "Pérez, Ana" is one search.
+        else if (resolve(reference.document, parameter.schema).type === "array") query[parameter.name] = values.flatMap((value) => value.split(","));
+        else query[parameter.name] = [last];
     }
 
     const body = bodySchemaOf(operation);

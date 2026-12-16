@@ -17,6 +17,8 @@ export const DOCUMENT: Document = {
                 "x-cli": "students list",
                 parameters: [
                     { name: "status", in: "query", schema: { type: "string", enum: ["active", "inactive"] } },
+                    { name: "orgUnitIds", in: "query", schema: { type: "array", items: { type: "string" } } },
+                    { name: "search", in: "query", schema: { type: "string" } },
                     { name: "page", in: "query", schema: { type: "number" } },
                 ],
                 responses: { "200": { content: { "application/json": { schema: { $ref: "#/components/schemas/ClientPage" } } } } },
