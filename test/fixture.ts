@@ -6,6 +6,7 @@ export const DOCUMENT: Document = {
     tags: [
         { name: "Clients", "x-displayName": "Students", description: "Students: their data, units and payers." },
         { name: "Invoices", "x-displayName": "Invoices", description: "Invoices and their lines." },
+        { name: "Categories", "x-displayName": "Categories", description: "Categories that group concepts and expenses." },
     ],
     paths: {
         "/clients": {
@@ -43,6 +44,15 @@ export const DOCUMENT: Document = {
                 },
             },
         },
+        "/categories": {
+            get: {
+                operationId: "categories_list",
+                summary: "Lists the categories.",
+                tags: ["Categories"],
+                "x-cli": "categories list",
+                responses: { "200": { content: { "application/json": { schema: { type: "array", items: { $ref: "#/components/schemas/Category" } } } } } },
+            },
+        },
         "/invoices/{id}/pdf": {
             get: {
                 operationId: "invoices_pdf",
@@ -70,6 +80,7 @@ export const DOCUMENT: Document = {
                 required: ["name"],
                 properties: { name: { type: "string", maxLength: 120 }, age: { type: "integer" } },
             },
+            Category: { type: "object", required: ["id", "name"], properties: { id: { type: "string" }, name: { type: "string" } } },
             ErrorResponse: { type: "object", properties: { key: { type: "string" } } },
         },
     },

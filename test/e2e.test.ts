@@ -72,6 +72,7 @@ function fakeApi() {
         }
         if (route === "POST /clients") return json(201, { id: "c2", ...JSON.parse(body) });
         if (route === "GET /clients/missing") return json(404, { statusCode: 404, key: "client.not_found", message: "Student not found.", requestId: "req-404" });
+        if (route === "GET /categories") return json(200, [{ id: "k1", name: "Comedor" }]);
         if (route === "GET /webhook-events") return json(200, { data: [EVENTS[1]], meta: { total: 1, page: 1, pageSize: 1, pages: 1 } });
         if (route === "POST /cli/logout") {
             response.writeHead(204);
@@ -244,6 +245,19 @@ describe("edena, end to end against a fake API", () => {
         assert.match(prompt.stdout, /^# Implement the integration with “Students”/);
         const types = await run(["types", "students"]);
         assert.match(types.stdout, /export interface Client \{/);
+    });
+
+    it("runs the API's own Categories with an action, and lists every category without one", async () => {
+        const list = await run(["categories", "list"]);
+        assert.equal(list.code, 0, list.stderr);
+        assert.equal(seen.at(-1)?.url, "/categories");
+        assert.equal(JSON.parse(list.stdout)[0].name, "Comedor");
+
+        const every = await run(["categories"]);
+        assert.deepEqual(
+            (JSON.parse(every.stdout) as { command: string }[]).map((entry) => entry.command),
+            ["edena categories", "edena invoices", "edena students"],
+        );
     });
 
     /** Runs a command that follows a stream until `done` says it has what it needs, then stops it as Ctrl+C would. */

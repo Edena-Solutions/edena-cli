@@ -49,7 +49,9 @@ export function categories(reference: Reference, args: ParsedArgs): number {
     }
     const width = Math.max(...groups.map((group) => group.name.length));
     for (const group of groups) process.stdout.write(`${bold(group.name.padEnd(width))}  ${group.description}\n`);
-    process.stdout.write(dim(`\n${groups.length} categories. Run edena <category> for its actions.\n`));
+    const own = reference.groups.get("categories");
+    const ownActions = own ? `, and edena categories <action> for those of Categories (${own.operations.map((operation) => operation.action).join(", ")})` : "";
+    process.stdout.write(dim(`\n${groups.length} categories. Run edena <category> for its actions${ownActions}.\n`));
     return EXIT.ok;
 }
 

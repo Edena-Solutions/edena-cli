@@ -109,7 +109,9 @@ async function main(argv: string[]): Promise<number> {
             if (sub === "show") return docsShow(reference, args, session.apiUrl);
             throw new UsageError('Usage: edena docs search "<words>" | docs show <category> <action> | docs refresh');
         case "categories":
-            return categories(reference, args);
+            // The API has a category called Categories too: `edena categories list` is one of its operations.
+            if (!sub) return categories(reference, args);
+            break;
         case "prompt":
             return prompt(reference, args, session.apiUrl);
         case "types":
