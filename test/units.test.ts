@@ -182,10 +182,10 @@ describe("hiding sensitive fields from other programs", () => {
     it("keeps hiding with the floor alone when the reference carries no rules, or broken ones", () => {
         for (const document of [{}, { "x-sensitive-keys": [], "x-sensitive-key-patterns": ["(unclosed"] }]) {
             const { value } = hideSensitive(
-                { IBAN: "ES91", allergyNotes: "nuts", passportNumber: "X1", idNumber: "12345678Z" },
+                { IBAN: "ES91", allergyNotes: "nuts", passportNumber: "X1", idNumber: "12345678Z", transferIban: "ES12", confidentialCases: [{ id: "k1" }] },
                 sensitiveRulesOf(document),
             );
-            assert.deepEqual(value, { IBAN: HIDDEN, allergyNotes: HIDDEN, passportNumber: HIDDEN, idNumber: HIDDEN });
+            assert.deepEqual(value, { IBAN: HIDDEN, allergyNotes: HIDDEN, passportNumber: HIDDEN, idNumber: HIDDEN, transferIban: HIDDEN, confidentialCases: HIDDEN });
         }
     });
 

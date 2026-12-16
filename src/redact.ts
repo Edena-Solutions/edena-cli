@@ -14,8 +14,10 @@ const FLOOR_KEYS = [
     "iban",
     "payeeiban",
     "supplieriban",
+    "transferiban",
     "bic",
     "swiftbic",
+    "transferbic",
     "accountnumber",
     "bankaccount",
     "taxid",
@@ -36,6 +38,10 @@ const FLOOR_KEYS = [
     "refreshtoken",
     "apikey",
     "pin",
+    "captchatoken",
+    // Coexistence and child protection files.
+    "confidentialcases",
+    "confidentialcase",
 ];
 /** Health in all its forms, matched case aside: the floor of `x-sensitive-key-patterns`. */
 const FLOOR_PATTERNS = ["^(health|allerg|medic|diet|diagnos|disabilit)"];
