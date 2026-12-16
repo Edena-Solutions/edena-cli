@@ -45,15 +45,18 @@ async function readData(raw: string): Promise<unknown> {
     return JSON.parse(raw);
 }
 
-/** A write needs the person's yes; without anyone at the keyboard (an agent, a script) it needs `--yes`. */
-async function confirm(operation: Operation, session: Session, args: ParsedArgs): Promise<boolean> {
+/**
+ * A write needs the person's yes; without anyone at the keyboard (an agent, a script) it needs `--yes`.
+ * The question names the record by its own path (`/categories/0190…`), not the operation's template.
+ */
+async function confirm(operation: Operation, path: string, session: Session, args: ParsedArgs): Promise<boolean> {
     if (hasFlag(args, "yes")) return true;
     const where = session.profile ? `${session.profile.organization.name} (${session.profile.organization.environment})` : session.apiUrl;
     if (!process.stdin.isTTY || !process.stdout.isTTY) {
         throw new UsageError(`edena ${operation.command} changes data in ${where}.`, "Run it again with --yes once it is confirmed.");
     }
     const readline = createInterface({ input: process.stdin, output: process.stdout });
-    const answer = await readline.question(`${operation.method} ${operation.path} in ${bold(where)}. Go ahead? [y/N] `);
+    const answer = await readline.question(`${operation.method} ${path} in ${bold(where)}. Go ahead? [y/N] `);
     readline.close();
     return /^y(es)?$/i.test(answer.trim());
 }
@@ -113,7 +116,7 @@ export async function runOperation(reference: Reference, operation: Operation, a
     const session = await resolveSession(flag(args, "profile"));
     if (!session.apiKey) throw new NotSignedInError();
     const request = await buildRequest(reference, operation, args);
-    if (operation.method !== "GET" && !(await confirm(operation, session, args))) {
+    if (operation.method !== "GET" && !(await confirm(operation, request.path, session, args))) {
         process.stderr.write("Nothing was changed.\n");
         return EXIT.ok;
     }
